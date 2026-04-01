@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Making Reflexions-App</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F2EC;
+    --surface: #ffffff;
+    --surface2: #F0EDE6;
+    --text: #1A1714;
+    --text2: #6A6460;
+    --border: #DDD9D0;
+    --border2: #C8C4BB;
+    --pc: #C94555;
+  }
+  [data-dark] {
+    --bg: #161412;
+    --surface: #1F1D1A;
+    --surface2: #2A2724;
+    --text: #EDE9E2;
+    --text2: #948F89;
+    --border: #333028;
+    --border2: #444039;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Bricolage Grotesque', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .25s, color .25s; }
+  .hidden { display: none !important; }
+
+  /* ── BUTTONS & INPUTS ── */
+  .btn { border: none; border-radius: 9px; cursor: pointer; font-family: inherit; font-weight: 700; padding: 9px 18px; font-size: 14px; transition: opacity .15s; }
+  .btn:hover { opacity: .85; }
+  .btn-ghost { background: none; border: none; cursor: pointer; font-family: inherit; color: var(--text2); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+  .btn-ghost:hover { color: var(--text); }
+  input, select, textarea {
+    font-family: inherit; font-size: 14px; color: var(--text);
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 8px; padding: 9px 11px; outline: none;
+    transition: border-color .15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--border2); }
+  textarea { resize: vertical; line-height: 1.5; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 8px;
+    border: 1.5px solid var(--border); background: none;
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; font-size: 14px; transition: border-color .15s;
+  }
+  .icon-btn:hover { border-color: var(--border2); }
+
+  /* ── ONBOARDING ── */
+  #screen-ob {
+    min-height: 100vh; display: flex;
+    align-items: center; justify-content: center; padding: 2rem;
+  }
+  .ob-wrap { max-width: 480px; width: 100%; }
+  .ob-step { animation: fadeUp .3s ease-out; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  .ob-emoji { font-size: 2.8rem; margin-bottom: 1rem; line-height: 1; }
+  .ob-title { font-size: 1.9rem; font-weight: 800; line-height: 1.15; margin-bottom: .6rem; }
+  .ob-body { font-size: .92rem; font-weight: 300; color: var(--text2); line-height: 1.7; margin-bottom: 1.5rem; }
+  .ob-phases { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin-bottom: 1.5rem; }
+  .ob-pcard { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: .85rem; display: flex; gap: 10px; }
+  .ob-pcard .em { font-size: 1.3rem; flex-shrink: 0; }
+  .ob-pcard .pname { font-size: .84rem; font-weight: 700; margin-bottom: 2px; }
+  .ob-pcard .pdesc { font-size: .72rem; font-weight: 300; color: var(--text2); line-height: 1.5; }
+  .ob-tips { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.5rem; }
+  .ob-tip { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: .75rem 1rem; display: flex; gap: 12px; align-items: flex-start; font-size: .84rem; font-weight: 300; line-height: 1.55; }
+  .tip-num { width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--bg); display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+  .ob-dots { display: flex; gap: 5px; margin-bottom: 1.4rem; }
+  .ob-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); transition: all .2s; }
+  .ob-dot.active { width: 18px; border-radius: 3px; background: var(--text); }
+  .ob-dot.done { background: var(--text2); }
+  .ob-actions { display: flex; align-items: center; gap: 14px; }
+
+  /* ── START ── */
+  #screen-start { display: none; }
+  .start-wrap { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
+  .start-toprow { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 2.5rem; }
+  .start-eyebrow { font-size: .65rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--text2); margin-bottom: .3rem; }
+  .start-title { font-size: 2.2rem; font-weight: 800; line-height: 1.1; margin-bottom: .4rem; }
+  .start-sub { font-size: .88rem; font-weight: 300; color: var(--text2); line-height: 1.6; }
+
+  .phase-pick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+  .ppc {
+    background: var(--surface); border: 2px solid var(--border); border-radius: 15px;
+    padding: 1.4rem 1.2rem 1.1rem; cursor: pointer; display: flex;
+    flex-direction: column; gap: 9px; transition: border-color .2s, transform .15s;
+    position: relative; overflow: hidden;
+  }
+  .ppc::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+  .ppc:hover { transform: translateY(-3px); }
+  .ppc:hover::after { transform: scaleX(1); }
+  .ppc .big-em { font-size: 2rem; line-height: 1; }
+  .ppc .phase-num { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .ppc .phase-name { font-size: 1.05rem; font-weight: 800; }
+  .ppc .phase-desc { font-size: .75rem; font-weight: 300; color: var(--text2); line-height: 1.6; flex: 1; }
+  .ppc .phase-cta { font-size: .72rem; font-weight: 700; }
+
+  .diag-trigger {
+    display: flex; align-items: center; gap: 12px;
+    padding: .85rem 1.2rem; background: var(--surface);
+    border: 1.5px dashed var(--border); border-radius: 12px;
+    cursor: pointer; transition: border-color .15s; width: fit-content;
+  }
+  .diag-trigger:hover { border-color: var(--border2); }
+  .diag-trigger .dt-main { font-size: .84rem; font-weight: 500; }
+  .diag-trigger .dt-sub { font-size: .73rem; color: var(--text2); }
+
+  .diag-panel {
+    margin-top: 1rem; background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 1.4rem; max-width: 480px;
+    animation: fadeUp .2s ease-out;
+  }
+  .dq-label { font-size: .63rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text2); margin-bottom: .5rem; }
+  .dq-question { font-size: .98rem; font-weight: 700; margin-bottom: 1rem; line-height: 1.4; }
+  .dq-opts { display: flex; flex-direction: column; gap: 7px; }
+  .dq-opt {
+    padding: .7rem 1rem; border: 1.5px solid var(--border); border-radius: 9px;
+    background: var(--bg); cursor: pointer; font-family: inherit;
+    font-size: .84rem; color: var(--text); text-align: left; line-height: 1.4;
+    transition: border-color .15s, background .15s;
+  }
+  .dq-opt:hover { border-color: var(--border2); background: var(--surface); }
+  .dq-dots { display: flex; gap: 5px; margin-top: 1rem; }
+  .dq-result {
+    margin-top: .75rem; padding: 1rem; border-radius: 10px;
+    border: 2px solid; display: flex; align-items: center; gap: 12px;
+    animation: fadeUp .25s;
+  }
+  .dr-eyebrow { font-size: .62rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 2px; }
+  .dr-name { font-size: 1rem; font-weight: 800; margin-bottom: 2px; }
+  .dr-desc { font-size: .78rem; font-weight: 300; color: var(--text2); line-height: 1.45; }
+
+  /* ── APP ── */
+  #screen-app { display: none; }
+  .topbar { background: var(--surface); border-bottom: 1.5px solid var(--border); position: sticky; top: 0; z-index: 200; transition: background .25s; }
+  .topbar-inner { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem; display: flex; align-items: center; gap: 4px; }
+  .wordmark { font-size: .85rem; font-weight: 800; padding: .9rem 0; margin-right: .75rem; cursor: pointer; white-space: nowrap; }
+  .wordmark:hover { opacity: .7; }
+  .phase-tabs { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; }
+  .phase-tabs::-webkit-scrollbar { display: none; }
+  .ptab {
+    padding: .9rem .9rem; border: none; background: none; cursor: pointer;
+    font-family: inherit; font-size: .8rem; font-weight: 500;
+    color: var(--text2); position: relative; white-space: nowrap;
+    display: flex; align-items: center; gap: 5px; transition: color .15s;
+    border-bottom: 2.5px solid transparent;
+  }
+  .ptab.active { font-weight: 700; border-bottom-color: var(--ptc); color: var(--ptc); }
+  .topbar-right { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .journey { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1.5rem 0; display: flex; position: relative; }
+  .journey::before { content: ''; position: absolute; top: calc(1.25rem + 11px); left: calc(1.5rem + 11px); right: calc(1.5rem + 11px); height: 1.5px; background: var(--border); }
+  .jstep { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; position: relative; z-index: 1; }
+  .jcirc { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 800; color: var(--text2); transition: all .2s; }
+  .jstep.done .jcirc, .jstep.active .jcirc { color: #fff; }
+  .jlabel { font-size: .63rem; font-weight: 500; color: var(--text2); text-align: center; }
+  .jstep.active .jlabel { font-weight: 700; }
+
+  .app-main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+  .phase-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+  .phase-title-row { display: flex; align-items: center; gap: 12px; }
+  .ph-emoji { font-size: 2rem; line-height: 1; }
+  .ph-name { font-size: 1.55rem; font-weight: 800; }
+
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .fpill { padding: 5px 11px; border: 1.5px solid var(--border); border-radius: 20px; background: var(--surface); cursor: pointer; font-family: inherit; font-size: .73rem; font-weight: 500; color: var(--text2); transition: all .15s; }
+  .fpill.on { border-color: var(--pc); color: var(--pc); }
+  .rand-btn { padding: 6px 13px; color: white; border: none; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: .75rem; font-weight: 700; transition: opacity .15s; }
+  .rand-btn:hover { opacity: .85; }
+
+  /* ── CARDS ── */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .875rem; margin-bottom: 2.5rem; }
+  .rcard { background: var(--surface); border-radius: 14px; border: 1.5px solid var(--border); overflow: hidden; cursor: pointer; transition: border-color .18s, transform .15s; }
+  .rcard:hover { transform: translateY(-2px); }
+  .rcard.open { border-color: var(--pc); }
+  .rcard-stripe { height: 3px; transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+  .rcard:hover .rcard-stripe { transform: scaleX(.45); }
+  .rcard.open .rcard-stripe { transform: scaleX(1); }
+  .rcard-body { padding: 1rem 1.2rem; }
+  .rc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+  .rc-title { font-size: .95rem; font-weight: 700; line-height: 1.3; }
+  .mbadge { padding: 2px 8px; border-radius: 5px; font-size: .66rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+  .rc-short { font-size: .8rem; font-weight: 300; color: var(--text2); line-height: 1.55; }
+  .rc-expand { display: none; }
+  .rcard.open .rc-short { display: none; }
+  .rcard.open .rc-expand { display: block; }
+  .rc-full { font-size: .82rem; font-weight: 300; line-height: 1.65; padding-bottom: .85rem; border-bottom: 1.5px solid var(--border); margin-bottom: .85rem; }
+  .deep-block { border-radius: 9px; border-left: 3px solid var(--pc); padding: .75rem .9rem; }
+  .deep-label { font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--pc); margin-bottom: .5rem; }
+  .deep-q { font-size: .8rem; font-weight: 400; line-height: 1.55; padding: 3px 0; display: flex; gap: 7px; }
+  .deep-q::before { content: '→'; color: var(--pc); font-weight: 700; flex-shrink: 0; }
+  @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.04)} 100%{transform:scale(1)} }
+  .rcard.popping { animation: pop .35s ease-out; }
+
+  /* ── TOOLS ── */
+  .tool-section { border-top: 1.5px solid var(--border); padding: 2rem 0 4rem; }
+  .tool-title { font-size: 1.25rem; font-weight: 800; margin-bottom: 3px; }
+  .tool-sub { font-size: .82rem; font-weight: 300; color: var(--text2); margin-bottom: 1.25rem; line-height: 1.55; }
+  .tool-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 13px; padding: 1rem 1.2rem; }
+  .tool-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .tool-col-title { font-size: .85rem; font-weight: 700; margin-bottom: .75rem; }
+
+  /* Quellen */
+  .quellen-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .quellen-form input { flex: 1; min-width: 150px; }
+  .quellen-list { display: flex; flex-direction: column; gap: 6px; }
+  .q-item { background: var(--surface); border: 1.5px solid var(--border); border-radius: 9px; padding: .65rem 1rem; display: flex; align-items: center; gap: 9px; animation: fadeUp .2s; }
+  .q-type { font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; padding: 2px 7px; border-radius: 4px; flex-shrink: 0; }
+  .q-name { flex: 1; font-size: .84rem; }
+  .q-stars { display: flex; gap: 2px; }
+  .q-star { font-size: 14px; cursor: pointer; color: var(--border2); transition: color .08s; }
+  .q-star.lit { color: #B8920A; }
+  .q-del { font-size: 12px; color: var(--text2); cursor: pointer; background: none; border: none; padding: 2px 4px; }
+  .q-del:hover { color: #C94555; }
+  .q-empty { text-align: center; padding: 1.75rem; color: var(--text2); font-size: .82rem; font-weight: 300; border: 1.5px dashed var(--border); border-radius: 10px; }
+
+  /* Vergleich */
+  .ziel-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.1rem; }
+  .ziel-row label { font-size: .8rem; font-weight: 700; color: var(--text2); white-space: nowrap; }
+  .ziel-row input { flex: 1; }
+  .vcol-head { display: flex; align-items: center; gap: 8px; margin-bottom: .75rem; }
+  .ib { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 800; flex-shrink: 0; }
+  .ib-a { background: #FEF2F3; color: #C94555; }
+  .ib-b { background: #EDF6F2; color: #3A7554; }
+  .vcol-title { font-size: .92rem; font-weight: 700; }
+  .kr-head { font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text2); margin: .75rem 0 .4rem; }
+  .kr-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .kr-name { flex: 1; font-size: .78rem; }
+  .vstars { display: flex; gap: 2px; }
+  .vstar { cursor: pointer; font-size: 14px; color: var(--border2); user-select: none; transition: color .08s; }
+  .score-row { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border); }
+  .score-big { font-size: 1.7rem; font-weight: 800; line-height: 1; }
+  .score-max { font-size: .72rem; font-weight: 300; color: var(--text2); }
+  .score-bar { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; margin-top: 4px; }
+  .score-fill { height: 100%; border-radius: 2px; transition: width .3s; }
+  .add-kr-row { display: flex; gap: 7px; margin-top: .75rem; }
+  .add-kr-row input { flex: 1; }
+  .v-result { border-radius: 10px; padding: .85rem 1rem; text-align: center; border: 2px solid; margin-top: 1rem; font-size: .92rem; font-weight: 700; animation: fadeUp .25s; }
+
+  /* Journal */
+  .journal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .875rem; }
+  .jfield { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 1rem; }
+  .jfield-label { font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; gap: 5px; margin-bottom: .5rem; }
+  .jfield-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .jfield textarea { width: 100%; min-height: 80px; background: var(--surface2); }
+
+  /* Protokoll */
+  .krit-add { display: flex; gap: 7px; margin-bottom: .875rem; }
+  .krit-add input { flex: 1; }
+  .krit-list { display: flex; flex-direction: column; gap: 5px; }
+  .krit-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; background: var(--surface2); border-radius: 8px; border: 1.5px solid var(--border); cursor: pointer; transition: border-color .15s; animation: fadeUp .2s; }
+  .krit-item.checked { border-color: var(--pc); }
+  .krit-cb { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--border2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; transition: all .15s; font-size: 10px; font-weight: 800; color: white; }
+  .krit-item.checked .krit-cb { background: var(--pc); border-color: var(--pc); }
+  .krit-text { flex: 1; font-size: .81rem; line-height: 1.45; }
+  .krit-item.checked .krit-text { text-decoration: line-through; color: var(--text2); }
+  .krit-del { font-size: 11px; color: var(--text2); cursor: pointer; background: none; border: none; padding: 2px 4px; }
+  .krit-del:hover { color: #C94555; }
+  .proto-verdict { padding: .75rem 1rem; border-radius: 9px; border: 1.5px solid var(--border); background: var(--surface2); margin-top: .75rem; }
+  .verdict-label { font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text2); margin-bottom: 3px; }
+  .verdict-big { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+  .verdict-text { font-size: .78rem; font-weight: 300; color: var(--text2); }
+
+  /* ── INFO OVERLAY ── */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 1.5rem; z-index: 500; }
+  .overlay-panel { background: var(--surface); border-radius: 18px; padding: 1.75rem; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; }
+  .overlay-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; }
+  .overlay-title { font-size: 1.15rem; font-weight: 800; }
+  .info-item { display: flex; gap: 12px; padding: .85rem 0; border-bottom: 1px solid var(--border); }
+  .info-item:last-child { border-bottom: none; }
+  .info-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: 800; color: white; flex-shrink: 0; margin-top: 2px; }
+  .info-name { font-size: .9rem; font-weight: 700; margin-bottom: 2px; }
+  .info-desc { font-size: .79rem; font-weight: 300; color: var(--text2); line-height: 1.55; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 680px) {
+    .phase-pick-grid { grid-template-columns: 1fr 1fr; }
+    .tool-grid-2 { grid-template-columns: 1fr; }
+    .card-grid { grid-template-columns: 1fr; }
+    .journal-grid { grid-template-columns: 1fr; }
+    .ob-phases { grid-template-columns: 1fr; }
+    .start-title { font-size: 1.65rem; }
+    .app-main, .journey { padding-left: 1rem; padding-right: 1rem; }
+    .start-wrap { padding: 2rem 1rem 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ ONBOARDING ══════════ -->
+<div id="screen-ob">
+  <div class="ob-wrap">
+
+    <div class="ob-step" id="ob-0">
+      <div class="ob-emoji">👋</div>
+      <h1 class="ob-title">Willkommen zur Making Reflexions-App</h1>
+      <p class="ob-body">Diese App begleitet dich durch deinen Making-Prozess mit Reflexionskarten, Vertiefungsfragen und Tools — passend zur Phase, in der du gerade arbeitest.</p>
+      <div class="ob-dots">
+        <div class="ob-dot active" id="dot-0-0"></div>
+        <div class="ob-dot" id="dot-0-1"></div>
+        <div class="ob-dot" id="dot-0-2"></div>
+      </div>
+      <div class="ob-actions">
+        <button class="btn" style="background:#1A1714;color:#F5F2EC" onclick="obNext(1)">Weiter →</button>
+        <button class="btn-ghost" onclick="startApp()">Überspringen</button>
+      </div>
+    </div>
+
+    <div class="ob-step hidden" id="ob-1">
+      <div class="ob-emoji">🗺️</div>
+      <h1 class="ob-title">Der Making-Prozess hat vier Phasen</h1>
+      <p class="ob-body">Jede Phase hat eigene Reflexionskarten und ein passendes Tool.</p>
+      <div class="ob-phases">
+        <div class="ob-pcard">
+          <span class="em">🔍</span>
+          <div><div class="pname" style="color:#C94555">Recherche</div><div class="pdesc">Informationen sammeln, Problem verstehen</div></div>
+        </div>
+        <div class="ob-pcard">
+          <span class="em">🧭</span>
+          <div><div class="pname" style="color:#B8920A">Ideenfindung</div><div class="pdesc">Ideen entwickeln, Richtung wählen</div></div>
+        </div>
+        <div class="ob-pcard">
+          <span class="em">🚀</span>
+          <div><div class="pname" style="color:#3A7554">Entwickeln</div><div class="pdesc">Etwas Konkretes bauen und umsetzen</div></div>
+        </div>
+        <div class="ob-pcard">
+          <span class="em">✅</span>
+          <div><div class="pname" style="color:#1C7A8A">Testen</div><div class="pdesc">Ausprobieren, Feedback einholen</div></div>
+        </div>
+      </div>
+      <div class="ob-dots">
+        <div class="ob-dot done" id="dot-1-0"></div>
+        <div class="ob-dot active" id="dot-1-1"></div>
+        <div class="ob-dot" id="dot-1-2"></div>
+      </div>
+      <div class="ob-actions">
+        <button class="btn" style="background:#1A1714;color:#F5F2EC" onclick="obNext(2)">Weiter →</button>
+        <button class="btn-ghost" onclick="startApp()">Überspringen</button>
+      </div>
+    </div>
+
+    <div class="ob-step hidden" id="ob-2">
+      <div class="ob-emoji">💡</div>
+      <h1 class="ob-title">So nutzt du die App</h1>
+      <div class="ob-tips">
+        <div class="ob-tip"><div class="tip-num">1</div><div><strong>Phase wählen</strong> — oder Diagnose-Flow starten, wenn du unsicher bist.</div></div>
+        <div class="ob-tip"><div class="tip-num">2</div><div><strong>Karte öffnen</strong> — klick drauf für die Aufgabe und Vertiefungsfragen.</div></div>
+        <div class="ob-tip"><div class="tip-num">3</div><div><strong>Tool nutzen</strong> — jede Phase hat ein Hilfsmittel weiter unten auf der Seite.</div></div>
+        <div class="ob-tip"><div class="tip-num">4</div><div><strong>Zufallskarte</strong> — wenn du nicht weisst, womit du anfangen sollst.</div></div>
+      </div>
+      <div class="ob-dots">
+        <div class="ob-dot done" id="dot-2-0"></div>
+        <div class="ob-dot done" id="dot-2-1"></div>
+        <div class="ob-dot active" id="dot-2-2"></div>
+      </div>
+      <div class="ob-actions">
+        <button class="btn" style="background:#1A1714;color:#F5F2EC" onclick="startApp()">Los gehts 🚀</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ START SCREEN ══════════ -->
+<div id="screen-start">
+  <div class="start-wrap">
+    <div class="start-toprow">
+      <div>
+        <div class="start-eyebrow">Making-Portfolio</div>
+        <h1 class="start-title">Reflexions-App</h1>
+        <p class="start-sub">Wähle deine Phase und starte mit den passenden Karten und Tools.</p>
+      </div>
+      <button class="icon-btn" id="theme-btn-start" onclick="toggleTheme()" title="Hell/Dunkel">☀️</button>
+    </div>
+
+    <div class="phase-pick-grid">
+      <div class="ppc" id="ppc-0" onclick="goPhase(0)"
+        style="--ppc:#C94555;border-color:var(--border)">
+        <div class="big-em">🔍</div>
+        <div class="phase-num" style="color:#C94555">Phase 1</div>
+        <div class="phase-name">Recherche</div>
+        <div class="phase-desc">Informationen sammeln, das Thema erkunden und das Problem verstehen.</div>
+        <div class="phase-cta" style="color:#C94555">Hierhin →</div>
+      </div>
+      <div class="ppc" id="ppc-1" onclick="goPhase(1)"
+        style="--ppc:#B8920A;border-color:var(--border)">
+        <div class="big-em">🧭</div>
+        <div class="phase-num" style="color:#B8920A">Phase 2</div>
+        <div class="phase-name">Ideenfindung</div>
+        <div class="phase-desc">Mögliche Lösungen entwickeln — spinnen, skizzieren, träumen.</div>
+        <div class="phase-cta" style="color:#B8920A">Hierhin →</div>
+      </div>
+      <div class="ppc" id="ppc-2" onclick="goPhase(2)"
+        style="--ppc:#3A7554;border-color:var(--border)">
+        <div class="big-em">🚀</div>
+        <div class="phase-num" style="color:#3A7554">Phase 3</div>
+        <div class="phase-name">Entwickeln</div>
+        <div class="phase-desc">Eine Idee umsetzen — bauen, konstruieren oder gestalten.</div>
+        <div class="phase-cta" style="color:#3A7554">Hierhin →</div>
+      </div>
+      <div class="ppc" id="ppc-3" onclick="goPhase(3)"
+        style="--ppc:#1C7A8A;border-color:var(--border)">
+        <div class="big-em">✅</div>
+        <div class="phase-num" style="color:#1C7A8A">Phase 4</div>
+        <div class="phase-name">Testen</div>
+        <div class="phase-desc">Produkt ausprobieren, Feedback sammeln, schauen was funktioniert.</div>
+        <div class="phase-cta" style="color:#1C7A8A">Hierhin →</div>
+      </div>
+    </div>
+
+    <div class="diag-trigger" onclick="toggleDiag()">
+      <span style="font-size:1.2rem">🤔</span>
+      <div>
+        <div class="dt-main">Ich weiss nicht, in welcher Phase ich bin</div>
+        <div class="dt-sub">3 kurze Fragen helfen dir herausfinden</div>
+      </div>
+    </div>
+
+    <div id="diag-panel" class="diag-panel hidden">
+      <div class="dq-label">Frage <span id="dq-num">1</span> von 3</div>
+      <div class="dq-question" id="dq-q"></div>
+      <div class="dq-opts" id="dq-opts"></div>
+      <div class="dq-dots">
+        <div class="ob-dot active" id="dq-dot-0"></div>
+        <div class="ob-dot" id="dq-dot-1"></div>
+        <div class="ob-dot" id="dq-dot-2"></div>
+      </div>
+      <div id="dq-result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<div id="screen-app">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark" onclick="showStart()">← Making</div>
+      <div class="phase-tabs" id="phase-tabs"></div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="theme-btn-app" onclick="toggleTheme()">☀️</button>
+        <button class="icon-btn" onclick="openInfo()">i</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="journey" id="journey"></div>
+
+  <div class="app-main">
+    <div class="phase-header">
+      <div class="phase-title-row">
+        <span class="ph-emoji" id="ph-emoji"></span>
+        <span class="ph-name" id="ph-name"></span>
+      </div>
+      <div class="filter-row" id="filter-row"></div>
+    </div>
+    <div class="card-grid" id="card-grid"></div>
+    <div class="tool-section" id="tool-section"></div>
+  </div>
+</div>
+
+<!-- ══════════ INFO OVERLAY ══════════ -->
+<div class="overlay hidden" id="info-overlay" onclick="if(event.target===this)closeInfo()">
+  <div class="overlay-panel">
+    <div class="overlay-head">
+      <div class="overlay-title">Die vier Phasen</div>
+      <button class="icon-btn" onclick="closeInfo()">✕</button>
+    </div>
+    <div class="info-item">
+      <div class="info-num" style="background:#C94555">1</div>
+      <div><div class="info-name">🔍 Recherche</div><div class="info-desc">Du sammelst Informationen, erkundest das Thema und verstehst das Problem besser. Du fragst, schaust nach, probierst zu verstehen.</div></div>
+    </div>
+    <div class="info-item">
+      <div class="info-num" style="background:#B8920A">2</div>
+      <div><div class="info-name">🧭 Ideenfindung</div><div class="info-desc">Du hast genug Wissen gesammelt und entwickelst jetzt mögliche Lösungen. Du spinnst Ideen, skizzierst und träumst.</div></div>
+    </div>
+    <div class="info-item">
+      <div class="info-num" style="background:#3A7554">3</div>
+      <div><div class="info-name">🚀 Entwickeln</div><div class="info-desc">Du setzt eine Idee um — baust, konstruierst oder gestaltest etwas Konkretes.</div></div>
+    </div>
+    <div class="info-item">
+      <div class="info-num" style="background:#1C7A8A">4</div>
+      <div><div class="info-name">✅ Testen</div><div class="info-desc">Du probierst dein Produkt aus, sammelst Feedback und schaust was funktioniert — und was nicht.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════ DATA ═══════ */
+const PHASES = [
+  { name:'Recherche', color:'#C94555', em:'🔍', tool:'quellen',
+    cards:[
+      {t:'Recherche-Comic',m:'foto',s:'Zeige deinen Rechercheweg als Comic mit 3–5 Bildern.',f:'Erstelle einen Comic, der zeigt, wie du neues Wissen entdeckt hast. Nutze 3–5 Bilder um den Prozess zu illustrieren. Fokus auf neues Wissen oder dein Vorgehen.',dq:['Welches Wissen hat dich am meisten überrascht — und warum?','Was hast du bewusst weggelassen?','Welche Frage ist nach der Recherche noch offen?']},
+      {t:'Werde Kommentator:in!',m:'audio',s:'Beschreibe aufgeregt und spannend, wie du bei der Recherche vorgegangen bist.',f:'Beschreibe in einer aufregenden Art und Weise, wie du bei der Recherche vorgegangen bist. Nutze deine Stimme, um die Spannung zu erhöhen. Nimm ein Audio auf.',dq:['Wo bist du auf einen Widerspruch gestossen?','Was würdest du nächstes Mal früher nachschauen?','Welche Information hat deine Richtung verändert?']},
+      {t:'Interviewe dich selbst',m:'audio',s:'Stelle dir Fragen zu deinem neuen Wissen und beantworte sie.',f:'Stelle dir spannende Fragen und teile, was du heute herausgefunden hast. Halte das Interview als Audio in deiner Lerndokumentation fest.',dq:['Was hast du vorher falsch verstanden?','Welche Antwort hat eine neue Frage aufgeworfen?','Was würde ein Experte an deiner Recherche kritisieren?']},
+      {t:'Da fehlt ___',m:'text',s:'Erkenne deine Wissenslücken und mache daraus einen Lückentext.',f:'Erstelle aus den fehlenden Informationen einen Lückentext. Mindestens ein Wort pro Satz soll eine Lücke sein. Nächste Woche versuchst du die Lücken zu füllen.',dq:['War diese Info schwer zu finden — oder hast du nicht danach gesucht?','Welche Lücke ist am wichtigsten?','Wie könntest du die fehlenden Informationen herausfinden?']},
+      {t:'3 Fakten & eine Lüge',m:'text',s:'Schreibe 3 echte Fakten und 1 Lüge aus deiner Recherche auf.',f:'Schreibe drei Fakten und eine Lüge auf. Notiere dir die Lüge, damit du dich auch später noch daran erinnerst.',dq:['Welcher Fakt hat dich am meisten überrascht?','Wie hast du herausgefunden, was stimmt?','Welche Information ist am wichtigsten für dein Projekt?']},
+      {t:'Achtung Werbung!',m:'video',s:'Drehe einen Werbeclip für die Quelle, die dir am meisten geholfen hat.',f:'Mach einen kurzen Werbeclip für deine beste Quelle. Erkläre, was dir besonders gefallen hat, und warum andere diese Quelle nutzen sollten.',dq:['Warum war genau diese Quelle so hilfreich?','Wie hast du herausgefunden, ob sie vertrauenswürdig ist?','Was würde eine noch bessere Quelle haben?']},
+    ]},
+  { name:'Ideenfindung', color:'#B8920A', em:'🧭', tool:'vergleich',
+    cards:[
+      {t:'Gedanken-Sturm',m:'foto',s:'Erstelle ein Mindmap mit allen Ideen und fotografiere es.',f:'Du hast gerade viele Ideen im Kopf. Erstelle ein Mindmap und schreibe alle Ideen auf. Tipp: Bewerte die Ideen noch nicht!',dq:['Welche Idee hast du zuerst notiert — warum?','Welche überrascht dich selbst am meisten?','Welche zwei könntest du kombinieren?']},
+      {t:'Das Traumprodukt',m:'audio',s:'Beschreibe dein perfektes Produkt in einem Audio.',f:'Beschreibe dein Traumprodukt:\n→ Was kann man damit machen?\n→ Wer nutzt es?\n→ Wie sieht es aus?\n→ Welche Spezialfunktionen hat es?',dq:['Was wäre das Erste, was jemand damit macht?','Welches Problem löst es am besten?','Was ist der grösste Unterschied zu heute?']},
+      {t:'Eine Innovation!',m:'audio',s:'Erkläre eine Idee für ein Produkt, das es noch nicht gibt.',f:'Du entwickelst bald ein neues Produkt, das es so noch nicht gibt.\n\nNimm ein Audio auf:\n→ Was kann deine Innovation?\n→ Welches Ziel verfolgst du?',dq:['Warum gibt es dieses Produkt noch nicht?','Wer würde am meisten davon profitieren?','Was ist die grösste Herausforderung?']},
+      {t:'Schreib so schnell du kannst',m:'text',s:'Alle Stichworte aufschreiben — keine Pause, keine Korrekturen!',f:'Schreibe alle Stichworte auf, die dir einfallen, und achte nicht auf die Schreibweise. Markiere anschliessend 5 Wörter fett.',dq:['Welches der 5 Wörter ist das Wichtigste — warum?','Welches Stichwort überrascht dich selbst?','Wie hängen zwei unverbundene Stichworte zusammen?']},
+      {t:'Pitche deine Idee!',m:'video',s:'1 Minute Zeit — überzeuge alle von deiner Idee!',f:'Du hast nur eine Minute, um alle von deiner Idee zu überzeugen. Nimm ein Video auf. Zwei Ideen? Pitche beide und entscheide danach.',dq:['Was war das überzeugendste Argument?','Welche Frage könnten andere stellen?','Was hättest du noch gesagt mit mehr Zeit?']},
+      {t:'Skizze im Spotlight',m:'video',s:'Erkläre deine Skizze in einem kurzen Video.',f:'Du hast deine Idee skizziert? Erstelle ein kurzes Video und erkläre deine Skizze, so dass jede:r sie versteht.',dq:['Welcher Teil deiner Skizze ist noch unklar?','Was würdest du ändern?','Welcher Teil lässt sich am schwersten zeichnen?']},
+    ]},
+  { name:'Entwickeln', color:'#3A7554', em:'🚀', tool:'journal',
+    cards:[
+      {t:'Aus Fehlern lernen',m:'foto',s:'Fotografiere deinen Fehler — und deinen Lösungsansatz.',f:'Dir ist heute ein Fehler passiert? Das gehört dazu! Mache Fotos davon. Wenn du eine Lösung hast, fotografiere auch das.',dq:['Wann hast du den Fehler bemerkt?','Was hätte dir geholfen, ihn zu vermeiden?','Macht dieser Fehler dein Produkt interessanter?']},
+      {t:'Arbeitsschritte-Tutorial',m:'foto',s:'Fotografiere jeden Arbeitsschritt der Reihe nach.',f:'Beschreibe der Reihe nach, was du heute gemacht hast. Erstelle für jeden Arbeitsschritt ein Foto.',dq:['Welcher Schritt war am schwierigsten?','Welchen würdest du beim nächsten Mal überspringen?','Was würde jemand an deinem Tutorial nicht verstehen?']},
+      {t:'Materialcollage',m:'foto',s:'Gestalte eine Collage aus allen Materialien des heutigen Tages.',f:'Sammle alle Materialien, die du heute genutzt hast, und gestalte eine ansprechende Collage.',dq:['Welches Material war am wichtigsten?','Welches hast du anders eingesetzt als geplant?','Was würdest du morgen ausprobieren?']},
+      {t:'früher – jetzt – später',m:'audio',s:'Berichte wie du gestartet bist, was du gemacht hast und was kommt.',f:'Beschreibe:\n→ Wie du heute gestartet bist\n→ Was du heute gemacht hast\n→ Was du beim nächsten Mal anders machen würdest',dq:['Was hat dich heute aufgehalten?','Was läuft besser als erwartet?','Wann hast du heute eine Entscheidung getroffen — warum?']},
+      {t:'Lernen sichtbar machen',m:'text',s:'Notiere alles was du heute gelernt hast — auch kleine Dinge zählen.',f:'Schreibe einen Text und notiere, was du heute gelernt hast. Versuche dich genau zu erinnern — denke auch an kleine Dinge.',dq:['Was war das unerwartete Lernen?','Welches frühere Wissen hat dir heute geholfen?','Was hättest du lernen sollen, aber nicht geschafft?']},
+      {t:'Arbeitsschritt-Tutorial',m:'video',s:'Filme dich bei einem Arbeitsschritt und kommentiere dabei.',f:'Erstelle ein kurzes Video, in dem du einen Arbeitsschritt vorzeigst. Kommentiere was du machst und worauf du besonders achtest.',dq:['Worauf achtest du bei diesem Schritt, ohne es zu erklären?','Was würde ein Anfänger falsch machen?','Wie könnte dieser Schritt noch besser gemacht werden?']},
+    ]},
+  { name:'Testen', color:'#1C7A8A', em:'✅', tool:'protokoll',
+    cards:[
+      {t:'Test-Comic',m:'foto',s:'Dokumentiere die Test-Phase als Comic aus verschiedenen Perspektiven.',f:'Erstelle einen Comic von der Test-Phase. Achte darauf, dass du den Test aus verschiedenen Perspektiven festhältst.',dq:['Welches Bild zeigt den spannendsten Moment?','Was hätte jemand, der zusieht, gedacht?','Welche Perspektive fehlt noch?']},
+      {t:'Wie geht es weiter?',m:'audio',s:'Berichte nach dem Test, was als nächstes passiert.',f:'Du hast dein Produkt getestet. Wie geht es nun weiter? Braucht es noch eine Verbesserung? Nimm ein Audio auf.',dq:['Was hat beim Test am besten funktioniert?','Was hat die Testperson am meisten überrascht?','Was änderst du vor dem nächsten Test?']},
+      {t:'Zeitungsbericht',m:'text',s:'Schreibe einen Zeitungsartikel über deine Test-Phase.',f:'Stell dir vor, eine bekannte Zeitung berichtet über deine Test-Phase. Schreibe einen Text und denk dir eine Schlagzeile aus.',dq:['Was wäre die reisserischste Schlagzeile?','Welches Zitat von dir würde im Artikel stehen?','Was würde die Zeitung als Kritik schreiben?']},
+      {t:'Wie geht es weiter?',m:'text',s:'Schreibe auf, wie du nach dem Test weiter vorgehst.',f:'Wie geht es nun weiter? Braucht dein Produkt noch eine Verbesserung? Schreibe einen Text über dein weiteres Vorgehen.',dq:['Was war das wertvollste Feedback?','Welches Problem hast du erst beim Testen entdeckt?','Ist dein Produkt bereit?']},
+      {t:'Perspektivenwechsel',m:'video',s:'Filme den Test mehrmals — jedes Mal aus einer anderen Perspektive.',f:'Teste dein Produkt mehrmals und filme dich dabei. Bei jedem Test änderst du die Perspektive.',dq:['Welche Perspektive zeigt am besten, was gut funktioniert?','Welche zeigt am ehrlichsten, was nicht stimmt?','Wie würde eine Nutzerin dein Produkt erleben?']},
+      {t:'Kriterien? Check!',m:'video',s:'Definiere bis zu 5 Kriterien und filme den Nachweis für jedes.',f:'Bestimme maximal 5 Kriterien. Für jedes erstellst du einen kurzen Film. Nenne das Kriterium und filme deinen Test dazu.',dq:['Welches Kriterium war am schwersten zu erfüllen?','Welches hättest du noch hinzufügen sollen?','Wenn du nur eines behalten dürftest — welches?']},
+    ]},
+];
+
+const DIAG_QS = [
+  {q:'Was beschreibt deine aktuelle Situation am besten?',opts:[
+    {t:'Ich verstehe das Thema noch nicht gut genug.',s:[3,0,0,0]},
+    {t:'Ich habe Wissen gesammelt und will Ideen entwickeln.',s:[0,3,0,0]},
+    {t:'Ich habe eine Idee und setze sie gerade um.',s:[0,0,3,0]},
+    {t:'Ich habe etwas gebaut und will es ausprobieren.',s:[0,0,0,3]},
+  ]},
+  {q:'Was hast du heute hauptsächlich gemacht?',opts:[
+    {t:'Informationen gesucht und Quellen gelesen.',s:[2,0,0,0]},
+    {t:'Ideen entwickelt und skizziert.',s:[0,2,0,0]},
+    {t:'Gebaut, programmiert oder hergestellt.',s:[0,0,2,0]},
+    {t:'Das Produkt ausprobiert oder jemandem gezeigt.',s:[0,0,0,2]},
+  ]},
+  {q:'Was ist deine nächste Aufgabe?',opts:[
+    {t:'Mehr über das Problem herausfinden.',s:[2,0,0,0]},
+    {t:'Eine konkrete Idee auswählen.',s:[0,2,0,0]},
+    {t:'Weiterbauen und verbessern.',s:[0,0,2,0]},
+    {t:'Nochmals testen und Feedback einholen.',s:[0,0,0,2]},
+  ]},
+];
+
+const ML = {foto:'📷 Foto', audio:'🎙 Audio', text:'📝 Text', video:'🎬 Video'};
+const TC = {Website:'#C94555',Buch:'#B8920A',Video:'#3A7554',Person:'#1C7A8A',Experiment:'#7B5EA7'};
+const TB = {Website:'#FEF2F3',Buch:'#FDF6E3',Video:'#EDF6F2',Person:'#E6F4F6',Experiment:'#F2EEF9'};
+
+/* ═══════ STATE ═══════ */
+let curPhase = 0, curFilter = 'all', dark = false;
+let diagOpen = false, dqStep = 0, dqScores = [0,0,0,0];
+let quellen = [], quellenName = '', quellenType = 'Website';
+let criteria = [{n:'Umsetzbarkeit',r:[0,0]},{n:'Passt zum Ziel',r:[0,0]},{n:'Originalität',r:[0,0]}];
+let kriterien = [];
+
+/* ═══════ ONBOARDING ═══════ */
+function obNext(step) {
+  document.getElementById('ob-' + (step-1)).classList.add('hidden');
+  document.getElementById('ob-' + step).classList.remove('hidden');
+}
+function startApp() {
+  document.getElementById('screen-ob').style.display = 'none';
+  document.getElementById('screen-start').style.display = 'block';
+}
+
+/* ═══════ THEME ═══════ */
+function toggleTheme() {
+  dark = !dark;
+  if (dark) document.documentElement.setAttribute('data-dark','');
+  else document.documentElement.removeAttribute('data-dark');
+  const icon = dark ? '🌙' : '☀️';
+  document.getElementById('theme-btn-start').textContent = icon;
+  document.getElementById('theme-btn-app').textContent = icon;
+}
+
+/* ═══════ DIAGNOSE ═══════ */
+function toggleDiag() {
+  diagOpen = !diagOpen;
+  const panel = document.getElementById('diag-panel');
+  if (diagOpen) {
+    panel.classList.remove('hidden');
+    dqStep = 0; dqScores = [0,0,0,0];
+    renderDQ();
+  } else {
+    panel.classList.add('hidden');
+  }
+}
+
+function renderDQ() {
+  const q = DIAG_QS[dqStep];
+  document.getElementById('dq-num').textContent = dqStep + 1;
+  document.getElementById('dq-q').textContent = q.q;
+  document.getElementById('dq-result').innerHTML = '';
+  document.getElementById('dq-opts').innerHTML = q.opts.map((o,i) =>
+    `<button class="dq-opt" onclick="pickDQ(${i})">${o.t}</button>`
+  ).join('');
+  [0,1,2].forEach(i => {
+    const d = document.getElementById('dq-dot-' + i);
+    d.className = 'ob-dot' + (i===dqStep?' active':i<dqStep?' done':'');
+  });
+}
+
+function pickDQ(i) {
+  DIAG_QS[dqStep].opts[i].s.forEach((v,pi) => dqScores[pi] += v);
+  if (dqStep < 2) { dqStep++; renderDQ(); }
+  else showDQResult();
+}
+
+function showDQResult() {
+  const best = dqScores.indexOf(Math.max(...dqScores));
+  const p = PHASES[best];
+  document.getElementById('dq-opts').innerHTML = '';
+  document.getElementById('dq-q').textContent = 'Basierend auf deinen Antworten:';
+  [0,1,2].forEach(i => document.getElementById('dq-dot-'+i).className = 'ob-dot done');
+  const descs = ['Informationen sammeln und das Problem erkunden.','Ideen entwickeln und eine Richtung wählen.','Die Idee umsetzen und etwas Konkretes bauen.','Das Produkt testen und Feedback einholen.'];
+  document.getElementById('dq-result').innerHTML = `
+    <div class="dq-result" style="border-color:${p.color};background:color-mix(in srgb,${p.color} 8%,var(--surface))">
+      <div style="flex:1">
+        <div class="dr-eyebrow" style="color:${p.color}">Empfehlung</div>
+        <div class="dr-name" style="color:${p.color}">${p.em} Phase ${best+1}: ${p.name}</div>
+        <div class="dr-desc">${descs[best]}</div>
+      </div>
+      <button class="btn" style="background:${p.color};color:#fff;flex-shrink:0" onclick="goPhase(${best})">Los →</button>
+    </div>`;
+}
+
+/* ═══════ NAVIGATION ═══════ */
+function showStart() {
+  document.getElementById('screen-app').style.display = 'none';
+  document.getElementById('screen-start').style.display = 'block';
+}
+
+function goPhase(i) {
+  curPhase = i; curFilter = 'all';
+  document.getElementById('screen-start').style.display = 'none';
+  document.getElementById('screen-app').style.display = 'block';
+  buildNav(); renderPhase();
+}
+
+function buildNav() {
+  document.getElementById('phase-tabs').innerHTML = PHASES.map((p,i) =>
+    `<button class="ptab ${i===curPhase?'active':''}" style="--ptc:${p.color}" onclick="switchPhase(${i})">${p.em} ${p.name}</button>`
+  ).join('');
+  document.getElementById('journey').innerHTML = PHASES.map((p,i) =>
+    `<div class="jstep ${i===curPhase?'active':i<curPhase?'done':''}" style="--jc:${p.color}" onclick="switchPhase(${i})">
+      <div class="jcirc" style="${i<=curPhase?'background:'+p.color+';border-color:'+p.color+';'+(i===curPhase?'box-shadow:0 0 0 4px color-mix(in srgb,'+p.color+' 18%,transparent)':''):''}">
+        ${i<curPhase?'✓':i+1}
+      </div>
+      <div class="jlabel" style="${i===curPhase?'color:'+p.color+';font-weight:700':''}">
+        ${p.name}
+      </div>
+    </div>`
+  ).join('');
+}
+
+function switchPhase(i) {
+  curPhase = i; curFilter = 'all';
+  buildNav(); renderPhase();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ═══════ PHASE RENDER ═══════ */
+function renderPhase() {
+  const p = PHASES[curPhase];
+  document.documentElement.style.setProperty('--pc', p.color);
+  document.getElementById('ph-emoji').textContent = p.em;
+  document.getElementById('ph-name').textContent = p.name;
+  renderFilters();
+  renderCards();
+  renderTool();
+}
+
+function renderFilters() {
+  const p = PHASES[curPhase];
+  const filters = [['all','Alle'],['foto','📷'],['audio','🎙'],['text','📝'],['video','🎬']];
+  document.getElementById('filter-row').innerHTML =
+    filters.map(([f,l]) =>
+      `<button class="fpill ${f===curFilter?'on':''}" onclick="setFilter('${f}')"
+        style="${f===curFilter?`border-color:${p.color};color:${p.color}`:''}">${l}</button>`
+    ).join('') +
+    `<button class="rand-btn" style="background:${p.color}" onclick="randomCard()">✦ Zufall</button>`;
+}
+
+function setFilter(f) {
+  curFilter = f;
+  renderFilters();
+  renderCards();
+}
+
+/* ═══════ CARDS ═══════ */
+function renderCards() {
+  const {cards, color} = PHASES[curPhase];
+  const list = curFilter === 'all' ? cards : cards.filter(c => c.m === curFilter);
+  document.getElementById('card-grid').innerHTML = list.map(c => `
+    <div class="rcard" style="--pc:${color}" onclick="toggleCard(this)">
+      <div class="rcard-stripe" style="background:${color}"></div>
+      <div class="rcard-body">
+        <div class="rc-top">
+          <div class="rc-title">${c.t}</div>
+          <div class="mbadge" style="background:color-mix(in srgb,${color} 12%,var(--surface));color:${color}">${ML[c.m]}</div>
+        </div>
+        <div class="rc-short">${c.s}</div>
+        <div class="rc-expand">
+          <div class="rc-full">${c.f.replace(/\n/g,'<br>')}</div>
+          <div class="deep-block" style="background:color-mix(in srgb,${color} 7%,var(--bg))">
+            <div class="deep-label" style="color:${color}">Vertiefungsfragen</div>
+            ${c.dq.map(q=>`<div class="deep-q" style="--pc:${color}">${q}</div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleCard(el) {
+  el.classList.toggle('open');
+}
+
+function randomCard() {
+  const all = document.querySelectorAll('.rcard');
+  if (!all.length) return;
+  all.forEach(c => c.classList.remove('open','popping'));
+  const el = all[Math.floor(Math.random() * all.length)];
+  el.classList.add('open','popping');
+  el.scrollIntoView({behavior:'smooth', block:'nearest'});
+  setTimeout(() => el.classList.remove('popping'), 400);
+}
+
+/* ═══════ TOOLS ═══════ */
+function renderTool() {
+  const {tool, color} = PHASES[curPhase];
+  const s = document.getElementById('tool-section');
+  if (tool === 'quellen') s.innerHTML = buildQuellen(color);
+  else if (tool === 'vergleich') { s.innerHTML = buildVergleich(color); renderKr(); }
+  else if (tool === 'journal') s.innerHTML = buildJournal(color);
+  else if (tool === 'protokoll') s.innerHTML = buildProtokoll(color);
+}
+
+/* Quellen */
+function buildQuellen(c) { return `
+  <div class="tool-title">🗂 Quellen-Sammler</div>
+  <div class="tool-sub">Halte deine Recherchequellen fest und bewerte, wie hilfreich sie waren.</div>
+  <div class="quellen-form">
+    <input id="q-name" placeholder="Name der Quelle oder URL…" onkeydown="if(event.key==='Enter')addQuelle()">
+    <select id="q-type"><option>Website</option><option>Buch</option><option>Video</option><option>Person</option><option>Experiment</option></select>
+    <button class="btn" style="background:${c};color:#fff" onclick="addQuelle()">+ Hinzufügen</button>
+  </div>
+  <div class="quellen-list" id="quellen-list"><div class="q-empty">Noch keine Quellen — füge deine erste hinzu!</div></div>`;}
+
+function addQuelle() {
+  const nm = document.getElementById('q-name').value.trim();
+  const tp = document.getElementById('q-type').value;
+  if (!nm) return;
+  quellen.push({name:nm, type:tp, r:0});
+  document.getElementById('q-name').value = '';
+  renderQL();
+}
+function renderQL() {
+  const el = document.getElementById('quellen-list'); if (!el) return;
+  if (!quellen.length) { el.innerHTML = '<div class="q-empty">Noch keine Quellen — füge deine erste hinzu!</div>'; return; }
+  el.innerHTML = quellen.map((q,i) => `
+    <div class="q-item">
+      <span class="q-type" style="background:${TB[q.type]||'#eee'};color:${TC[q.type]||'#555'}">${q.type}</span>
+      <span class="q-name">${q.name}</span>
+      <div class="q-stars">${[1,2,3,4,5].map(v=>`<span class="q-star ${q.r>=v?'lit':''}" onclick="rateQ(${i},${v})">★</span>`).join('')}</div>
+      <button class="q-del" onclick="delQ(${i})">✕</button>
+    </div>`).join('');
+}
+function rateQ(i,v){quellen[i].r = quellen[i].r===v?0:v; renderQL();}
+function delQ(i){quellen.splice(i,1); renderQL();}
+
+/* Vergleich */
+function buildVergleich(c) { return `
+  <div class="tool-title">⚖️ Ideen vergleichen</div>
+  <div class="tool-sub">Definiere dein Ziel und bewerte zwei Ideen nach Kriterien — finde heraus, welche besser passt.</div>
+  <div class="ziel-row"><label>Mein Ziel:</label><input id="ziel-inp" placeholder="Was soll mein Produkt oder Projekt erreichen?"></div>
+  <div class="tool-grid-2" style="margin-bottom:1rem">
+    <div class="tool-card">
+      <div class="vcol-head"><div class="ib ib-a">A</div><div class="vcol-title">Idee A</div></div>
+      <textarea id="idee-a" placeholder="Beschreibe deine erste Idee…" style="width:100%;min-height:70px;background:var(--surface2);margin-bottom:.75rem"></textarea>
+      <div id="kr-a"></div>
+      <div class="score-row">
+        <span class="score-big" id="score-a">0</span><span class="score-max"> von <span id="max-a">15</span> Pts</span>
+        <div class="score-bar"><div class="score-fill" id="bar-a" style="background:#C94555;width:0%"></div></div>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="vcol-head"><div class="ib ib-b">B</div><div class="vcol-title">Idee B</div></div>
+      <textarea id="idee-b" placeholder="Beschreibe deine zweite Idee…" style="width:100%;min-height:70px;background:var(--surface2);margin-bottom:.75rem"></textarea>
+      <div id="kr-b"></div>
+      <div class="score-row">
+        <span class="score-big" id="score-b">0</span><span class="score-max"> von <span id="max-b">15</span> Pts</span>
+        <div class="score-bar"><div class="score-fill" id="bar-b" style="background:#3A7554;width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="add-kr-row">
+    <input id="new-kr" placeholder="Neues Kriterium…" onkeydown="if(event.key==='Enter')addKr()">
+    <button class="btn" style="background:var(--surface);color:var(--text2);border:1.5px solid var(--border)" onclick="addKr()">+ Kriterium</button>
+  </div>
+  <div id="v-result"></div>`;}
+
+function renderKr() {
+  if (!document.getElementById('kr-a')) return;
+  const max = criteria.length * 5;
+  ['a','b'].forEach((col,ci) => {
+    const sc = ci===0 ? '#C94555' : '#3A7554';
+    document.getElementById('kr-'+col).innerHTML =
+      `<div class="kr-head">Bewertung</div>` +
+      criteria.map((kr,ki) => `
+        <div class="kr-row">
+          <span class="kr-name">${kr.n}</span>
+          <div class="vstars">
+            ${[1,2,3,4,5].map(v=>`<span class="vstar" style="color:${kr.r[ci]>=v?sc:'var(--border2)'}"
+              onclick="setR(${ki},${ci},${v})" onmouseover="hoverR(this.parentNode,${v},'${sc}')" onmouseout="renderKr()">★</span>`).join('')}
+          </div>
+        </div>`).join('');
+    document.getElementById('max-'+col).textContent = max;
+  });
+  recalc();
+}
+function setR(ki,ci,v) { criteria[ki].r[ci] = criteria[ki].r[ci]===v?0:v; renderKr(); }
+function hoverR(cont,v,sc) { cont.querySelectorAll('.vstar').forEach((s,i) => s.style.color = i<v?sc:'var(--border2)'); }
+function recalc() {
+  if (!document.getElementById('score-a')) return;
+  const max = criteria.length*5;
+  const sA = criteria.reduce((s,k)=>s+k.r[0],0);
+  const sB = criteria.reduce((s,k)=>s+k.r[1],0);
+  document.getElementById('score-a').textContent = sA;
+  document.getElementById('score-b').textContent = sB;
+  document.getElementById('bar-a').style.width = max ? Math.round(sA/max*100)+'%' : '0%';
+  document.getElementById('bar-b').style.width = max ? Math.round(sB/max*100)+'%' : '0%';
+  const res = document.getElementById('v-result'); if(!res) return;
+  if (sA+sB > 0) {
+    if (sA>sB) res.innerHTML = `<div class="v-result" style="border-color:#C94555;background:color-mix(in srgb,#C94555 8%,var(--surface));color:#C94555">Idee A liegt vorne — weiterentwickeln?</div>`;
+    else if (sB>sA) res.innerHTML = `<div class="v-result" style="border-color:#3A7554;background:color-mix(in srgb,#3A7554 8%,var(--surface));color:#3A7554">Idee B liegt vorne — weiterentwickeln?</div>`;
+    else res.innerHTML = `<div class="v-result" style="border-color:var(--border2);background:var(--surface2);color:var(--text2)">Gleichstand — füge ein weiteres Kriterium hinzu!</div>`;
+  } else res.innerHTML = '';
+}
+function addKr() {
+  const inp = document.getElementById('new-kr');
+  const v = inp.value.trim(); if (!v) return;
+  criteria.push({n:v, r:[0,0]}); inp.value = ''; renderKr();
+}
+
+/* Journal */
+function buildJournal(c) { return `
+  <div class="tool-title">📓 Tages-Journal</div>
+  <div class="tool-sub">Halte fest, was du heute gemacht, gelernt und erlebt hast.</div>
+  <div class="journal-grid">
+    <div class="jfield">
+      <div class="jfield-label" style="color:${c}"><span class="jfield-dot" style="background:${c}"></span>Wie ich gestartet bin</div>
+      <textarea placeholder="Mit welchem Plan oder welcher Frage bin ich heute gestartet?"></textarea>
+    </div>
+    <div class="jfield">
+      <div class="jfield-label" style="color:${c}"><span class="jfield-dot" style="background:${c}"></span>Was ich gemacht habe</div>
+      <textarea placeholder="Was habe ich konkret gebaut, gemacht, versucht?"></textarea>
+    </div>
+    <div class="jfield">
+      <div class="jfield-label" style="color:#d97020"><span class="jfield-dot" style="background:#d97020"></span>Fehler & was ich daraus lerne</div>
+      <textarea placeholder="Was ist schief gelaufen? Was nehme ich daraus mit?"></textarea>
+    </div>
+    <div class="jfield">
+      <div class="jfield-label" style="color:#1C7A8A"><span class="jfield-dot" style="background:#1C7A8A"></span>Nächster Schritt</div>
+      <textarea placeholder="Was mache ich beim nächsten Mal als erstes?"></textarea>
+    </div>
+  </div>`;}
+
+/* Protokoll */
+function buildProtokoll(c) { return `
+  <div class="tool-title">🧪 Test-Protokoll</div>
+  <div class="tool-sub">Definiere Kriterien, hake ab was funktioniert hat, und halte Feedback fest.</div>
+  <div class="tool-grid-2">
+    <div class="tool-card">
+      <div class="tool-col-title">Kriterien</div>
+      <div class="krit-add">
+        <input id="krit-inp" placeholder="Kriterium eingeben…" onkeydown="if(event.key==='Enter')addKrit()">
+        <button class="btn" style="background:${c};color:#fff" onclick="addKrit()">+</button>
+      </div>
+      <div class="krit-list" id="krit-list"><div style="font-size:.78rem;font-weight:300;color:var(--text2)">Noch keine Kriterien definiert.</div></div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-col-title">Feedback & Beobachtungen</div>
+      <textarea placeholder="Was haben Testpersonen gesagt? Was hast du beobachtet?" style="width:100%;min-height:100px;background:var(--surface2);margin-bottom:.75rem"></textarea>
+      <div class="proto-verdict">
+        <div class="verdict-label">Fortschritt</div>
+        <span class="verdict-big" id="verdict-num" style="color:${c}">0</span>
+        <span class="verdict-text"> / <span id="verdict-max">0</span> Kriterien erfüllt</span>
+      </div>
+    </div>
+  </div>`;}
+
+function addKrit() {
+  const inp = document.getElementById('krit-inp');
+  const v = inp.value.trim(); if (!v) return;
+  kriterien.push({t:v, c:false}); inp.value = ''; renderKL();
+}
+function renderKL() {
+  const el = document.getElementById('krit-list'); if (!el) return;
+  if (!kriterien.length) { el.innerHTML = '<div style="font-size:.78rem;font-weight:300;color:var(--text2)">Noch keine Kriterien definiert.</div>'; return; }
+  el.innerHTML = kriterien.map((k,i) => `
+    <div class="krit-item ${k.c?'checked':''}" onclick="togKrit(${i})" style="${k.c?'background:color-mix(in srgb,'+PHASES[curPhase].color+' 7%,var(--surface))':''}">
+      <div class="krit-cb">${k.c?'✓':''}</div>
+      <span class="krit-text">${k.t}</span>
+      <button class="krit-del" onclick="event.stopPropagation();delKrit(${i})">✕</button>
+    </div>`).join('');
+  const done = kriterien.filter(k=>k.c).length;
+  const vn = document.getElementById('verdict-num');
+  const vm = document.getElementById('verdict-max');
+  if (vn) vn.textContent = done;
+  if (vm) vm.textContent = kriterien.length;
+}
+function togKrit(i) { kriterien[i].c = !kriterien[i].c; renderKL(); }
+function delKrit(i) { kriterien.splice(i,1); renderKL(); }
+
+/* Info */
+function openInfo() { document.getElementById('info-overlay').classList.remove('hidden'); }
+function closeInfo() { document.getElementById('info-overlay').classList.add('hidden'); }
+</script>
+</body>
+</html>
